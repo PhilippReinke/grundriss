@@ -1,0 +1,517 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Grundriss project version 3",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "const": 3
+    },
+    "units": {
+      "const": "cm"
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "structure": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/structureObject"
+      }
+    },
+    "utilities": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/utility"
+      }
+    },
+    "roomLabels": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/roomLabel"
+      }
+    },
+    "layouts": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/layout"
+      },
+      "minItems": 1
+    },
+    "activeLayoutId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 120,
+      "pattern": "\\S"
+    },
+    "settings": {
+      "$ref": "#/$defs/settings"
+    }
+  },
+  "required": [
+    "version",
+    "units",
+    "name",
+    "structure",
+    "utilities",
+    "roomLabels",
+    "layouts",
+    "activeLayoutId",
+    "settings"
+  ],
+  "$defs": {
+    "structureObject": {
+      "oneOf": [
+        {
+          "$ref": "#/$defs/wall"
+        },
+        {
+          "$ref": "#/$defs/opening"
+        }
+      ]
+    },
+    "wall": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "wall"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100000
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "dimensionFlipped": { "type": "boolean" },
+        "height": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "width",
+        "depth",
+        "rotation",
+        "height"
+      ]
+    },
+    "opening": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "door",
+            "window"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100000
+        },
+        "depth": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "wallId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "offset": {
+          "type": "number",
+          "minimum": 0
+        },
+        "hinge": {
+          "enum": [
+            "start",
+            "end"
+          ]
+        },
+        "swing": {
+          "enum": [
+            -1,
+            1
+          ]
+        },
+        "height": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0.1,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "sillHeight": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "width",
+        "depth",
+        "rotation",
+        "wallId",
+        "offset",
+        "hinge",
+        "swing"
+      ],
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "door"
+              }
+            }
+          },
+          "then": {
+            "not": {
+              "required": [
+                "sillHeight"
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "utility": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "connection"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "kind": {
+          "enum": [
+            "generic",
+            "outlet",
+            "plumbing",
+            "radiator"
+          ]
+        },
+        "mountingHeight": {
+          "anyOf": [
+            {
+              "type": "number",
+              "minimum": 0,
+              "maximum": 100000
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "rotation",
+        "kind"
+      ]
+    },
+    "roomLabel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "x": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        }
+      },
+      "required": [
+        "x",
+        "y",
+        "name"
+      ]
+    },
+    "layout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "objects": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/shape"
+          }
+        }
+      },
+      "required": [
+        "id",
+        "name",
+        "objects"
+      ]
+    },
+    "settings": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "grid": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 10000
+        },
+        "snap": {
+          "type": "boolean"
+        },
+        "dimensions": {
+          "type": "boolean"
+        },
+        "layers": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "structure": {
+              "type": "boolean"
+            },
+            "utilities": {
+              "type": "boolean"
+            },
+            "shapes": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "structure",
+            "utilities",
+            "shapes"
+          ]
+        }
+      },
+      "required": [
+        "grid",
+        "snap",
+        "dimensions",
+        "layers"
+      ]
+    },
+    "shape": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "type": {
+          "enum": [
+            "shape"
+          ]
+        },
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120,
+          "pattern": "\\S"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100,
+          "pattern": "\\S"
+        },
+        "x": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "y": {
+          "type": "number",
+          "minimum": -1000000,
+          "maximum": 1000000
+        },
+        "width": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100000
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 0.1,
+          "maximum": 100000
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": 0,
+          "exclusiveMaximum": 360
+        },
+        "shape": {
+          "enum": [
+            "rectangle",
+            "ellipse"
+          ]
+        }
+      },
+      "required": [
+        "type",
+        "id",
+        "x",
+        "y",
+        "width",
+        "depth",
+        "rotation",
+        "shape"
+      ]
+    }
+  }
+}
