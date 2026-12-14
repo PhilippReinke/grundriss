@@ -23,9 +23,9 @@ const legacyShapes = {
   custom: 'Form',
 };
 const layers = {
-  structure: ['Wände und Öffnungen', '#222'],
-  utilities: ['Anschlüsse', '#646464'],
-  shapes: ['Formen', '#a3a3a3'],
+  structure: ['Wände und Öffnungen', 'var(--ink)'],
+  utilities: ['Anschlüsse', 'var(--muted)'],
+  shapes: ['Formen', 'light-dark(#a3a3a3, #8692a1)'],
 };
 const groups = {
   structure: ['wall', 'door', 'window'],

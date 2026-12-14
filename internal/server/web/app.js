@@ -162,9 +162,34 @@ $('action-dialog').addEventListener('close', () => {
   pendingAction = null;
 });
 $('action-cancel').onclick = () => $('action-dialog').close();
+const theme = $('theme');
+const themeKey = 'grundriss.theme';
+const systemTheme = window.matchMedia('(prefers-color-scheme: dark)');
+function applyTheme(value) {
+  theme.value = ['light', 'dark'].includes(value) ? value : 'system';
+  document.documentElement.dataset.theme = theme.value === 'system'
+    ? (systemTheme.matches ? 'dark' : 'light') : theme.value;
+}
+let savedTheme;
+try {
+  savedTheme = localStorage.getItem(themeKey);
+} catch {
+  // The system setting works even when browser storage is blocked.
+}
+applyTheme(savedTheme);
+systemTheme.addEventListener('change', () => applyTheme(theme.value));
+theme.onchange = () => {
+  applyTheme(theme.value);
+  try {
+    localStorage.setItem(themeKey, theme.value);
+  } catch {
+    toast('Darstellung gilt nur für diese Sitzung.');
+  }
+};
+
 document.querySelectorAll('details').forEach((menu) => {
-  menu.querySelector('.menu').addEventListener('click', () => {
-    menu.open = false;
+  menu.querySelector('.menu').addEventListener('click', (event) => {
+    if (event.target.closest('button')) menu.open = false;
   });
   menu.addEventListener('toggle', () => {
     if (menu.open) {

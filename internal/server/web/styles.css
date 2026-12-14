@@ -9,6 +9,27 @@
   --tint: #eaeaea;
   font-family: system-ui,sans-serif;
 }
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --ink: #eef1f5;
+  --muted: #b2bac5;
+  --line: #404650;
+  --paper: #171a1f;
+  --panel: #21252b;
+  --accent: #f1f4f8;
+  --tint: #394352;
+}
+.theme-setting {
+  display: grid;
+  gap: 5px;
+  margin-top: 5px;
+  padding: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+}
+.theme-setting select {
+  color: var(--ink);
+}
 * {
   box-sizing: border-box;
 }
@@ -57,20 +78,20 @@ button {
   white-space: nowrap;
 }
 button:hover:not(:disabled) {
-  background: #f1f1f1;
+  background: light-dark(#f1f1f1, #303740);
 }
 button.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: white;
+  color: var(--panel);
 }
-button.primary:hover {
-  background: #474747;
+button.primary:hover:not(:disabled) {
+  background: light-dark(#474747, #cfd7e3);
 }
 button.active {
   background: var(--tint);
-  color: #494949;
-  border-color: #dbdbdb;
+  color: light-dark(#494949, #f1f4f8);
+  border-color: light-dark(#dbdbdb, #586677);
 }
 .app {
   height: 100dvh;
@@ -102,7 +123,7 @@ button.active {
 }
 .brand-mark {
   background: var(--accent);
-  color: white;
+  color: var(--panel);
   width: 37px;
   height: 37px;
   border-radius: 10px;
@@ -163,7 +184,7 @@ button.active {
 select,
 input {
   border: 1px solid var(--line);
-  background: #fefefe;
+  background: light-dark(#fefefe, #191d23);
   padding: 6px 8px;
   border-radius: 6px;
   min-width: 0;
@@ -209,7 +230,7 @@ input {
   text-align: left;
 }
 .tool svg {
-  color: #636363;
+  color: light-dark(#636363, #bbc4cf);
 }
 .tool.active svg {
   color: var(--accent);
@@ -236,7 +257,7 @@ kbd {
   position: relative;
   min-width: 0;
   min-height: 0;
-  background: #efefef;
+  background: light-dark(#efefef, #13161a);
   overflow: hidden;
 }
 .canvas {
@@ -290,13 +311,13 @@ kbd {
   bottom: 19px;
   right: 15px;
   font-size: 10px;
-  color: #515151;
+  color: light-dark(#515151, #c3ccd7);
   text-align: center;
   pointer-events: none;
 }
 .scale div {
   height: 6px;
-  border: 1px solid #686868;
+  border: 1px solid light-dark(#686868, #bbc4cf);
   border-top: 0;
   margin-top: 2px;
 }
@@ -313,8 +334,8 @@ kbd {
   margin: 11px 0;
 }
 .stat {
-  background: #f3f3f3;
-  border: 1px solid #e8e8e8;
+  background: light-dark(#f3f3f3, #292e36);
+  border: 1px solid light-dark(#e8e8e8, #404650);
   padding: 8px;
   border-radius: 4px;
 }
@@ -397,12 +418,12 @@ kbd {
 }
 .primary-summary {
   background: var(--accent);
-  color: white;
+  color: var(--panel);
   border-radius: 4px;
   padding: 7px 10px;
 }
 .primary-summary:hover {
-  background: #474747;
+  background: light-dark(#474747, #cfd7e3);
 }
 .wide {
   grid-column: 1/-1;
@@ -446,7 +467,7 @@ kbd {
   overflow-wrap: anywhere;
 }
 .danger {
-  color: #4e4e4e;
+  color: light-dark(#4e4e4e, #c3ccd7);
 }
 .status {
   border-top: 1px solid var(--line);
@@ -618,4 +639,32 @@ dialog li {
 #wall-depth {
   min-width: 0;
   width: 100%;
+}
+
+
+/* Keep the embedded SVG and PNG export styles independent of the editor. */
+[data-theme="dark"] .canvas {
+  & #grid-minor path { stroke: #424b57; }
+  & #grid-major path { stroke: #586371; }
+  & .room-floor { fill: #242a31; }
+  & .room-floor.alt { fill: #282e36; }
+  & .room-floor.chosen { fill: #324861; }
+  & .room-title, & .shape-title { fill: var(--ink); }
+  & .room-area, & .shape-size { fill: #c0cad6; }
+  & .wall { fill: #e1e6ec; }
+  & .wall-axis { stroke: #e1e6ec; }
+  & .wall.selected { fill: #86c5ff; }
+  & .wall-axis.selected { stroke: #86c5ff; }
+  & .opening .leaf { stroke: #dce4ef; }
+  & .opening .swing, & .dim { stroke: #a2afbf; }
+  & .window .frame { fill: #354153; stroke: #c0cad6; }
+  & .shape-body { fill: #404b59; stroke: #c0cad6; }
+  & .utility .body { fill: #242a31; stroke: #d8e1eb; }
+  & .utility-icon { stroke: var(--ink); }
+  & .dim-text { fill: #d8e1eb; stroke: #242a31; }
+  & .measure .dim-text { fill: #9ad0ff; }
+  & .measure .dim, & .select-outline { stroke: #9ad0ff; }
+  & .resize-handle { fill: #242a31; stroke: #9ad0ff; }
+  & .marquee { fill: #99cfff; stroke: #99cfff; }
+  & .preview { stroke: #c2e2ff; }
 }

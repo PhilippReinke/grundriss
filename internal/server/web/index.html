@@ -3,6 +3,7 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light dark">
     <title>Grundriss · Raumplaner</title>
     <link rel="stylesheet" href="/styles.css">
   </head>
@@ -27,6 +28,13 @@
             <div class="menu">
               <button id="new-project">Leerer Grundriss</button>
               <button id="rename-project">Projekt umbenennen</button>
+              <label class="theme-setting">Darstellung
+                <select id="theme">
+                  <option value="system">System</option>
+                  <option value="light">Hell</option>
+                  <option value="dark">Dunkel</option>
+                </select>
+              </label>
             </div>
           </details>
           <button id="import" data-icon="upload">Importieren</button>

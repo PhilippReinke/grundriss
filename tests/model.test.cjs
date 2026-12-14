@@ -31,6 +31,7 @@ function model(code, storage = { getItem: () => null, setItem() {} }) {
     dataset: {},
   });
   const document = {
+    documentElement: { dataset: {} },
     addEventListener(type, handler) { this[type] = handler; },
     querySelector: () => null,
     querySelectorAll: () => [],
@@ -50,7 +51,7 @@ function model(code, storage = { getItem: () => null, setItem() {} }) {
   `;
   const context = vm.createContext({
     document,
-    window: { addEventListener() {} },
+    window: { addEventListener() {}, matchMedia: element },
     localStorage: storage,
     clearTimeout() {},
     setTimeout() {},
@@ -643,4 +644,29 @@ test('ends embedded at different depths in a 15 cm wall close the room', () => {
     checks;
   `);
   assert.deepEqual([...result], [1,true,false,0,0]);
+});
+
+test('theme follows the system until overridden and persists outside the plan', () => {
+  const values = new Map();
+  const storage = {
+    getItem: key => values.get(key) ?? null,
+    setItem: (key, value) => values.set(key, value),
+  };
+  const result = model(`
+    const before = JSON.stringify(project);
+    const root = document.documentElement.dataset;
+    const initial = theme.value;
+    systemTheme.matches = true;
+    systemTheme.change();
+    const automatic = root.theme;
+    theme.value = 'light';
+    theme.onchange();
+    systemTheme.change();
+    const override = root.theme;
+    theme.value = 'dark';
+    theme.onchange();
+    [initial, automatic, override, before === JSON.stringify(project)];
+  `, storage);
+  assert.deepEqual([...result], ['system', 'dark', 'light', true]);
+  assert.equal(model('document.documentElement.dataset.theme', storage), 'dark');
 });
