@@ -29,7 +29,9 @@ points down. Rotations increase clockwise from 0 to less than 360 degrees.
   has no offset in the room-area calculation. Wall `height` is a positive number
   or `null`. It is stored as data for downstream use.
 - Doors and windows use the midpoint of the opening. `wallId` references the
-  wall and `offset` is the distance from its start. The width must fit inside
+  wall and `offset` is the distance from its start to the opening midpoint.
+  The properties panel shows the distance to the first edge of the opening,
+  calculated as `offset - width / 2`. The width must fit inside
   the wall without crossing another opening on that wall or a wall junction.
   Optional `height` is the opening height. Windows can also specify
   `sillHeight`, measured from the floor to the bottom of the opening. The

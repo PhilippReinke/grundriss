@@ -134,9 +134,9 @@ function inspector() {
       ${
         isOpening
           ? numberInput(
-            'offset',
-            'Abstand ab Wandstart (cm)',
-            object.offset,
+            'edgeDistance',
+            'Wandstart bis Öffnungskante (cm)',
+            Number((object.offset - object.width / 2).toPrecision(15)),
           ) : ''
       }
       ${object.type === 'door' ? `
@@ -180,8 +180,8 @@ function inspector() {
           'Bei unbekannter Stärke entspricht die Linie ' +
           'der gemessenen Innenkante.</p>'
         : isOpening
-        ? '<p class="hint">Der Abstand wird bis zur Mitte ' +
-          'der Öffnung gemessen.</p>'
+        ? '<p class="hint">Der Abstand zählt vom Wandstart bis zur ersten ' +
+          'Kante der Öffnung. X und Y bezeichnen die Mitte der Öffnung.</p>'
         : '<p class="hint">X und Y bezeichnen die Mitte des Objekts.</p>');
     $('object-form').addEventListener('submit', (event) => {
       event.preventDefault();
@@ -193,7 +193,8 @@ function inspector() {
         if (!isConnection) object.width = parseNumber(fields.get('width'));
         if (isOpening) {
           const wall = getObject(object.wallId);
-          object.offset = parseNumber(fields.get('offset'));
+          object.offset = parseNumber(fields.get('edgeDistance')) +
+            object.width / 2;
           if (object.type === 'door') {
             object.hinge = fields.get('hinge');
             object.swing = Number(fields.get('swing'));

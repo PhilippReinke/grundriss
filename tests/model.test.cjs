@@ -428,6 +428,35 @@ test('mouse selection supports wall starts, partial enclosure and toggles', () =
   assert.deepEqual([...result], [2, true, 2, true, 2, 0]);
 });
 
+test('opening properties measure to the first edge, including after resizing', () => {
+  for (const type of ['door', 'window']) {
+    const result = model(`
+      project.structure.push(wall('host',236,-10,277,11,90));
+      project.settings.snap=false;
+      createObject('${type}',xy(236,48));
+      const cut=getObject(selected);
+      cut.width=82;
+      cut.offset=58;
+      syncOpening(cut,getObject('host'));
+      inspector();
+      const distanceField=()=>$('inspector').innerHTML
+        .match(/name="edgeDistance"[^>]*value="([^"]*)"/)[1];
+      const initial=distanceField();
+      class FormData {
+        constructor(fields) { return new Map(Object.entries(fields)); }
+      }
+      function apply(width,edgeDistance) {
+        $('object-form').submit({preventDefault(){},currentTarget:{
+          name:'',height:'',sillHeight:'',hinge:'end',swing:'1',width,edgeDistance
+        }});
+        return [distanceField(),getObject(selected).offset,getObject(selected).y];
+      }
+      [initial,...apply('82','58'),...apply('90,5','58'),...apply('82','0')];
+    `);
+    assert.deepEqual([...result], ['17','58',99,89,'58',103.25,93.25,'0',41,31]);
+  }
+});
+
 test('windows only mark the opening while doors retain swing controls', () => {
   const result = model(`
     project.structure.push(wall('host',0,0,500,20,0));
