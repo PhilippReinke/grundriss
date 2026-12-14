@@ -2,7 +2,7 @@ package server
 
 import (
 	"bytes"
-	_ "embed"
+	"embed"
 	"net/http"
 	"time"
 )
@@ -13,6 +13,9 @@ var frontend []byte
 //go:embed web/project.schema.json
 var schema []byte
 
+//go:embed web/*.js web/styles.css
+var assets embed.FS
+
 // NewHandler serves the embedded planner and its project schema.
 func NewHandler() http.Handler {
 	mux := http.NewServeMux()
@@ -22,6 +25,22 @@ func NewHandler() http.Handler {
 	mux.HandleFunc("GET /project.schema.json", static(
 		"project.schema.json", "application/schema+json", schema,
 	))
+	entries, err := assets.ReadDir("web")
+	if err != nil {
+		panic(err)
+	}
+	for _, entry := range entries {
+		name := entry.Name()
+		data, err := assets.ReadFile("web/" + name)
+		if err != nil {
+			panic(err)
+		}
+		contentType := "text/javascript; charset=utf-8"
+		if name == "styles.css" {
+			contentType = "text/css; charset=utf-8"
+		}
+		mux.HandleFunc("GET /"+name, static(name, contentType, data))
+	}
 	return mux
 }
 

@@ -8,7 +8,11 @@ const html = fs.readFileSync(
   path.join(__dirname, '../internal/server/web/index.html'),
   'utf8',
 );
-const script = html.split('<script>')[1].split('</script>')[0];
+const scripts = [...html.matchAll(/<script defer src="\/([^"]+)"><\/script>/g)]
+  .map(([, file]) => new vm.Script(
+    fs.readFileSync(path.join(__dirname, '../internal/server/web', file), 'utf8'),
+    { filename: file },
+  ));
 
 function model(code, storage = { getItem: () => null, setItem() {} }) {
   const elements = new Map();
@@ -43,14 +47,15 @@ function model(code, storage = { getItem: () => null, setItem() {} }) {
       wall(id+'S',x+w,y+h,w,d,180),wall(id+'W',x,y+h,h,d,270)
     ];
   `;
-  const scriptBeforeStartup = script.split(/let lastSize\s*=/)[0];
-  return vm.runInNewContext(scriptBeforeStartup + helpers + code, {
+  const context = vm.createContext({
     document,
     window: { addEventListener() {} },
     localStorage: storage,
     clearTimeout() {},
     setTimeout() {},
   });
+  for (const script of scripts) script.runInContext(context);
+  return vm.runInContext(helpers + code, context);
 }
 
 test('wall thickness changes produce a step in the room boundary', () => {
@@ -496,4 +501,58 @@ test('wall dimension side survives export and can be undone', () => {
   assert.equal(result.saved.dimensionFlipped, true);
   assert.equal(result.saved.rotation, 0);
   assert.equal(result.restored, true);
+});
+
+test('Shift constrains wall drawing and nearby endpoints snap off the grid', () => {
+  const result = model(`
+    project.structure.push(wall('target',203,0,100,20,90));
+    setTool('wall');
+    place(xy(0,0));
+    const horizontal=wallPoint(xy(201,4),true);
+    const vertical=wallPoint(xy(7,102),true);
+    const diagonal=wallPoint(xy(106,94),true);
+    place(xy(201,4),true);
+    const drawn=project.structure.at(-1);
+    selectObject(drawn.id);
+    drawn.width=150;
+    gesture={original:copy(drawn),before:copy(project),resizeSide:'end'};
+    resizeWall(drawn,xy(48,1));
+    [horizontal.x,horizontal.y,Math.round(vertical.x),Math.round(vertical.y),
+      Math.round(diagonal.x),Math.round(diagonal.y),drawn.width];
+  `);
+  assert.deepEqual([...result], [203, 0, 0, 100, 100, 100, 203]);
+});
+
+test('Alt-drag duplicates a group once and cancellation restores the originals', () => {
+  const result = model(`
+    createObject('shape',xy(100,100));
+    createObject('shape',xy(300,100));
+    const [first,second]=layout().objects;
+    toggleShape(first.id);
+    const down={
+      button:0, altKey:true, pointerId:1, clientX:100, clientY:100,
+      preventDefault(){},
+      target:{
+        closest:key=>key==='[data-object]'
+          ? {dataset:{object:JSON.stringify(first.id)}} : null,
+        classList:{contains:()=>false}
+      }
+    };
+    canvas.pointerdown(down);
+    canvas.pointerup(down);
+    const clickCount=layout().objects.length;
+    canvas.pointerdown(down);
+    canvas.pointermove({...down,clientY:180});
+    canvas.pointercancel(down);
+    const cancelCount=layout().objects.length;
+    canvas.pointerdown(down);
+    canvas.pointermove({...down,clientY:250});
+    canvas.pointermove({...down,clientY:300});
+    canvas.pointerup({...down,clientY:300});
+    const positions=layout().objects.map(shape=>shape.y).join(',');
+    const group=selectedShapes().length;
+    history(past,future);
+    [clickCount,cancelCount,positions,group,layout().objects.length];
+  `);
+  assert.deepEqual([...result], [2, 2, '100,100,300,300', 2, 2]);
 });

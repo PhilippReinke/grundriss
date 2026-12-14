@@ -21,6 +21,8 @@ func TestEmbeddedAssets(t *testing.T) {
 			"GET", "/project.schema.json", "application/schema+json",
 			"\"const\": 3", http.StatusOK,
 		},
+		{"GET", "/styles.css", "text/css; charset=utf-8", ".canvas", http.StatusOK},
+		{"GET", "/app.js", "text/javascript; charset=utf-8", "DOMContentLoaded", http.StatusOK},
 		{"HEAD", "/", "text/html; charset=utf-8", "", http.StatusOK},
 		{"GET", "/missing", "", "", http.StatusNotFound},
 		{"POST", "/", "", "", http.StatusMethodNotAllowed},
