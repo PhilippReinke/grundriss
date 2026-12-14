@@ -608,3 +608,14 @@ dialog li {
     max-width: 120px;
   }
 }
+
+#wall-options:not([hidden]) {
+  display: grid;
+  gap: 5px;
+  margin: 8px;
+  font-size: 12px;
+}
+#wall-depth {
+  min-width: 0;
+  width: 100%;
+}

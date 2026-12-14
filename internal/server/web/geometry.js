@@ -114,6 +114,17 @@ function computeRooms(walls, labels) {
     cuts: [0, wall.width],
   }));
   const tolerance = 0.02;
+  // Extend only the room graph to the centerline when an end touches
+  // a thick wall. The actual wall lengths and opening offsets stay fixed.
+  function reaches(item, t, other) {
+    if (t >= -tolerance && t <= item.wall.width + tolerance) return true;
+    if (!other.wall.depth) return false;
+    const end = t < 0 ? item.start : item.end;
+    const delta = sub(end, other.start);
+    const along = dot(delta, other.v);
+    return along >= -tolerance && along <= other.wall.width + tolerance &&
+      Math.abs(cross(delta, other.v)) <= other.wall.depth / 2 + tolerance;
+  }
   const cut = (item, t) => {
     if (t >= -tolerance && t <= item.wall.width + tolerance) {
       item.cuts.push(clamp(t, 0, item.wall.width));
@@ -132,13 +143,9 @@ function computeRooms(walls, labels) {
       } else {
         const t = cross(delta, b.v) / denominator,
           u = cross(delta, a.v) / denominator;
-        if (
-          t >= -tolerance && t <= a.wall.width + tolerance &&
-          u >= -tolerance &&
-          u <= b.wall.width + tolerance
-        ) {
-          cut(a, t);
-          cut(b, u);
+        if (reaches(a, t, b) && reaches(b, u, a)) {
+          a.cuts.push(t);
+          b.cuts.push(u);
         }
       }
     }
@@ -238,7 +245,15 @@ function computeRooms(walls, labels) {
       const outline = face.map((item) => item.from);
       const centerlineArea = signedArea(outline);
       if (Math.abs(centerlineArea) <= 0.01) continue;
-      const corners = offsetCorners(face);
+      // A wall ending inside another wall leaves a vertex between its
+      // physical end and the centerline junction. Offset each straight run
+      // as a whole so that this hidden stub cannot reverse on its own.
+      const boundary = face.filter((edge, i) => {
+        const previous = face[(i + face.length - 1) % face.length];
+        return previous.depth !== edge.depth ||
+          distance(previous.vector, edge.vector) > 1e-8;
+      });
+      const corners = offsetCorners(boundary);
       const polygon = corners.flat();
       if (centerlineArea < 0) {
         // The outside walk encloses the group and its shared walls.
@@ -246,9 +261,9 @@ function computeRooms(walls, labels) {
         continue;
       }
       const area = signedArea(polygon);
-      const reversedEdge = face.some((edge, i) => {
+      const reversedEdge = boundary.some((edge, i) => {
         const start = corners[i].at(-1),
-          end = corners[(i + 1) % face.length][0];
+          end = corners[(i + 1) % boundary.length][0];
         return dot(sub(end, start), edge.vector) < -0.01;
       });
       if (area <= 0.01 || reversedEdge) continue;

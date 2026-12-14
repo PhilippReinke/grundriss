@@ -539,9 +539,13 @@ function preview() {
       'measure',
     );
   }
-  return `<path class="preview" stroke-width="2"
-    d="M${start.x} ${start.y} L${end.x} ${end.y}"/>` +
-    dimension(start, end, -23, dimensionLength(distance(start, end)));
+  let depth;
+  try { depth = drawingDepth(); }
+  catch { return ''; }
+  const [a, b] = wallSpan(start, end, depth);
+  return `<path class="preview" stroke-width="${depth ?? 2}"
+    d="M${a.x} ${a.y} L${b.x} ${b.y}"/>` +
+    dimension(a, b, -23 - depth / 2, dimensionLength(distance(a, b)));
 }
 function fitPlan(b = visiblePlanBounds()) {
   const width = canvas.clientWidth || 800,

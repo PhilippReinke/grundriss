@@ -78,6 +78,9 @@
         <aside class="sidebar left" aria-label="Werkzeuge">
           <h2 class="section-title">Werkzeuge</h2>
           <div id="tools-main"></div>
+          <label id="wall-options" hidden>Wandstärke (cm)
+            <input id="wall-depth" inputmode="decimal" placeholder="Unbekannt">
+          </label>
           <button type="button" class="tool" id="multi-select"
             aria-pressed="false" aria-controls="shape-picker">
             <span data-icon="select"></span> Mehrfachauswahl
@@ -147,9 +150,16 @@
           <b>Wände zeichnen.</b> Wähle „Wand“ und klicke auf Anfang und Ende.
           Wandenden rasten an benachbarten Endpunkten ein. Halte Umschalt
           für horizontale, vertikale und diagonale Wände.
-          Gib Länge, Stärke und Höhe rechts ein. Bei unbekannter Stärke bleibt
+          Gib die Stärke vor dem Zeichnen links ein. Liegen zwei parallele
+          Wandenden um diese Stärke versetzt, klicke beide an, um die neue
+          Wand mittig dazwischen zu setzen. Rechts kannst du die Maße ändern. Bei unbekannter Stärke bleibt
           das Feld leer. Zeichne diese Wandlinie entlang der gemessenen
           Innenkante.
+        </li>
+        <li>
+          <b>Verschieben.</b> Pfeiltasten bewegen die Auswahl um 1 cm,
+          mit Umschalt um einen Rasterschritt. Halte beim Ziehen Strg oder
+          ⌘ für freie Bewegung ohne Raster.
         </li>
         <li>
           <b>Öffnungen und Anschlüsse setzen.</b> Klicke mit „Tür“ oder

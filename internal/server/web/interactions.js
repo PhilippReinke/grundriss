@@ -57,6 +57,7 @@ const toolHint = {
 };
 function refreshTools() {
   canvas.dataset.tool = tool;
+  $('wall-options').hidden = tool !== 'wall';
   document.querySelectorAll('[data-tool-button]').forEach((button) => {
     const active = button.dataset.toolButton === tool;
     button.classList.toggle('active', active);
@@ -90,10 +91,14 @@ function worldPoint(p) {
 function roundPoint(p) {
   return xy(round(p.x), round(p.y));
 }
+let freeMove = false;
+function snapping() {
+  return project.settings.snap && !freeMove;
+}
 function gridPoint(p) {
-  const { snap, grid } = project.settings;
+  const { grid } = project.settings;
   return roundPoint(
-    snap
+    snapping()
       ? xy(Math.round(p.x / grid) * grid, Math.round(p.y / grid) * grid)
       : p,
   );
@@ -135,7 +140,7 @@ function nearestWall(p, extra = 0) {
   return nearest;
 }
 function snapWallEnd(point, accepts = () => true) {
-  if (!project.settings.layers.structure) return null;
+  if (freeMove || !project.settings.layers.structure) return null;
   let closest = null;
   let threshold = 9 / viewport.zoom;
   for (const wall of project.structure) {
@@ -152,7 +157,7 @@ function snapWallEnd(point, accepts = () => true) {
 }
 
 function snapPoint(p, toWalls = false) {
-  if (toWalls && project.settings.snap && project.settings.layers.structure) {
+  if (toWalls && snapping() && project.settings.layers.structure) {
     const end = snapWallEnd(p);
     if (end) return roundPoint(end);
     const radius = 9 / viewport.zoom;
@@ -180,7 +185,7 @@ function wallPoint(p, constrain = false) {
   });
   if (endpoint) return endpoint;
   let length = dot(delta, direction);
-  if (project.settings.snap) {
+  if (snapping()) {
     const grid = project.settings.grid * (step % 2 ? Math.SQRT2 : 1);
     length = Math.round(length / grid) * grid;
   }
@@ -218,7 +223,7 @@ function createObject(type, p) {
     }
     const { wall, offset } = match;
     object.width = Math.min(object.width, wall.width);
-    const wanted = project.settings.snap
+    const wanted = snapping()
       ? Math.round(offset / project.settings.grid) * project.settings.grid
       : offset;
     Object.assign(object, {
@@ -244,21 +249,58 @@ function createObject(type, p) {
     })
   ) setTool('select');
 }
+function drawingDepth() {
+  const depth = optionalNumber($('wall-depth').value ?? '');
+  if (depth !== null && (depth < .1 || depth > 100000)) {
+    throw new Error('Wandstärke zwischen 0,1 und 100000 cm eingeben.');
+  }
+  return depth;
+}
+
+$('wall-depth').oninput = () => {
+  if (start && tool === 'wall') renderCanvas();
+};
+
+// Two measured inside edges can terminate on opposite faces of the
+// new wall. Only infer this when both ends match and the depth is exact.
+function wallSpan(a, b, depth) {
+  if (!depth || freeMove || !project.settings.layers.structure) return [a, b];
+  const touches = (wall, p) => wall.type === 'wall' &&
+    (distance(wall, p) < .02 || distance(wallEnd(wall), p) < .02);
+  for (const wall of project.structure) {
+    if (!touches(wall, a)) continue;
+    const u = axis(wall.rotation);
+    const offset = dot(sub(b, a), u);
+    if (Math.abs(Math.abs(offset) - depth) > .02) continue;
+    if (!project.structure.some(other => other !== wall && touches(other, b) &&
+      Math.abs(cross(u, axis(other.rotation))) < 1e-8)) continue;
+    const half = mul(u, offset / 2);
+    return [add(a, half), sub(b, half)];
+  }
+  return [a, b];
+}
+
 function place(p, constrain = false) {
   if (tool === 'wall' || tool === 'measure') {
-    const end = tool === 'wall' ? wallPoint(p, constrain) : snapPoint(p, true);
+    let depth = null;
+    if (tool === 'wall') {
+      try { depth = drawingDepth(); }
+      catch (error) { toast(error.message); return; }
+    }
+    let end = tool === 'wall' ? wallPoint(p, constrain) : snapPoint(p, true);
     if (!start) {
       start = end;
       if (tool === 'measure') measurement = null;
       refresh();
       return;
     }
-    const width = round(distance(start, end));
+    let a = start;
+    if (depth) [a, end] = wallSpan(a, end, depth);
+    const width = round(distance(a, end));
     if (width < .1) {
       toast('Wähle einen weiter entfernten Endpunkt.');
       return;
     }
-    const a = start;
     start = null;
     if (tool === 'measure') {
       measurement = { a, b: end };
@@ -270,7 +312,7 @@ function place(p, constrain = false) {
       type: 'wall',
       ...a,
       width,
-      depth: null,
+      depth,
       height: null,
       rotation: normAngle(
         Math.atan2(end.y - a.y, end.x - a.x) * 180 / Math.PI,
@@ -348,8 +390,8 @@ function resizeWall(wall, delta) {
   const fromStart = resizeSide === 'start';
   const u = axis(original.rotation);
   const change = dot(delta, u) * (fromStart ? -1 : 1);
-  const { snap, grid } = project.settings;
-  const step = snap ? Math.round(change / grid) * grid : round(change);
+  const { grid } = project.settings;
+  const step = snapping() ? Math.round(change / grid) * grid : round(change);
   // Keep openings fixed in the plan, even when the wall start moves.
   const cuts = before.structure.filter(item => item.wallId === wall.id);
   let minimum = .1;
@@ -414,7 +456,7 @@ function dragObject(p) {
       add(mul(u, -original.width / 2), mul(v, -original.depth / 2)),
     );
     const rounding = (value) =>
-      project.settings.snap
+      snapping()
         ? Math.round(value / project.settings.grid) * project.settings.grid
         : value;
     object.width = clamp(
@@ -439,7 +481,7 @@ function dragObject(p) {
     const grid = project.settings.grid;
     object.offset = clamp(
       round(
-        project.settings.snap ? Math.round(offset / grid) * grid : offset,
+        snapping() ? Math.round(offset / grid) * grid : offset,
       ),
       object.width / 2,
       wall.width - object.width / 2,
@@ -454,6 +496,7 @@ canvas.addEventListener('pointerdown', (event) => {
   if (gesture || ![0, 1].includes(event.button)) return;
   event.preventDefault();
   canvas.focus({ preventScroll: true });
+  freeMove = !!(event.ctrlKey || event.metaKey);
   const screen = screenPoint(event), p = worldPoint(screen);
   if (tool === 'pan' || space || event.button === 1) {
     gesture = {
@@ -475,7 +518,7 @@ canvas.addEventListener('pointerdown', (event) => {
   const handle = event.altKey ? null : grip;
   const id = grip ? selected : objectAt(event, p);
   const room = event.target.closest('[data-room]')?.dataset.room;
-  const additive = event.shiftKey || event.ctrlKey || event.metaKey;
+  const additive = event.shiftKey || (freeMove && !id);
   const group = selectedShapes();
   const alreadySelected = group.some((item) => item.id === id);
   if (!handle && (!id || (!event.altKey && (additive || (multiple && !alreadySelected))))) {
@@ -493,6 +536,8 @@ canvas.addEventListener('pointerdown', (event) => {
     canvas.setPointerCapture(event.pointerId);
     return;
   }
+  const toggleSelection = freeMove && !handle && !event.altKey &&
+    getObject(id)?.type === 'shape' ? { selected, extraShapes } : null;
   const moveGroup = group.length > 1 &&
     alreadySelected;
   if (moveGroup) {
@@ -512,7 +557,8 @@ canvas.addEventListener('pointerdown', (event) => {
       origin: p,
       original: copy(object),
       shapes: moveGroup ? copy(group) : null,
-      toggleOnClick: multiple && !event.altKey ? id : null,
+      toggleSelection,
+      toggleOnClick: (multiple || toggleSelection) && !event.altKey ? id : null,
       duplicate: event.altKey && !handle,
       before: copy(project),
       moved: false,
@@ -526,6 +572,7 @@ canvas.addEventListener('pointerdown', (event) => {
 });
 canvas.addEventListener('pointermove', (event) => {
   const screen = screenPoint(event), p = worldPoint(screen);
+  freeMove = !!(event.ctrlKey || event.metaKey);
   pointer = p;
   constrainWall = !!event.shiftKey;
   $('coords').textContent = `X ${format(p.x, 1)} · Y ${format(p.y, 1)} cm`;
@@ -578,6 +625,9 @@ function endGesture(cancel = false) {
     }
     project = before;
     if (active.sourceSelection) ({ selected, extraShapes } = active.sourceSelection);
+  }
+  if (!moved && active.toggleSelection) {
+    ({ selected, extraShapes } = active.toggleSelection);
   }
   if (!cancel && !moved && toggleOnClick) toggleShape(toggleOnClick);
   refresh();
@@ -636,10 +686,35 @@ $('shape-choices').onchange = (event) => {
 };
 $('duplicate-selection').onclick = duplicateShapes;
 
+function updateFreeMove(value) {
+  if (freeMove === value) return;
+  freeMove = value;
+  if (!pointer) return;
+  if (gesture?.moved && ['move', 'move-group', 'resize'].includes(gesture.mode)) {
+    dragObject(pointer);
+    renderCanvas();
+  } else if (start) renderCanvas();
+}
+
 function updateWallConstraint(value) {
   if (constrainWall === value) return;
   constrainWall = value;
   if (tool === 'wall' && start && pointer) renderCanvas();
+}
+
+function nudge(delta) {
+  const object = getObject(selected);
+  edit(() => {
+    if (opening(object)) {
+      const wall = getObject(object.wallId);
+      object.offset += dot(delta, axis(wall.rotation));
+      syncWall(wall);
+    } else {
+      const items = object.type === 'shape' ? selectedShapes() : [object];
+      for (const item of items) Object.assign(item, add(item, delta));
+      if (object.type === 'wall') syncWall(object);
+    }
+  });
 }
 
 document.addEventListener('keydown', (event) => {
@@ -648,6 +723,7 @@ document.addEventListener('keydown', (event) => {
     event.target.closest('input,select,textarea,[contenteditable]')
   ) return;
   const key = event.key.toLowerCase();
+  if (key === 'control' || key === 'meta') updateFreeMove(true);
   if (key === 'shift') updateWallConstraint(true);
   if ((event.ctrlKey || event.metaKey) && key === 'd' &&
     selectedShapes().length && !gesture) {
@@ -662,6 +738,15 @@ document.addEventListener('keydown', (event) => {
     return;
   }
   if (event.ctrlKey || event.metaKey || event.altKey) return;
+  const arrows = {
+    arrowleft: xy(-1, 0), arrowright: xy(1, 0),
+    arrowup: xy(0, -1), arrowdown: xy(0, 1),
+  };
+  if (arrows[key] && !gesture && !start && getObject(selected)) {
+    event.preventDefault();
+    nudge(mul(arrows[key], event.shiftKey ? project.settings.grid : 1));
+    return;
+  }
   if (key === ' ' && !event.target.closest('button,summary')) {
     space = true;
     event.preventDefault();
@@ -686,10 +771,12 @@ document.addEventListener('keydown', (event) => {
   if (type && !gesture) setTool(type);
 });
 document.addEventListener('keyup', (event) => {
+  updateFreeMove(!!(event.ctrlKey || event.metaKey));
   if (event.key === ' ') space = false;
   if (event.key === 'Shift') updateWallConstraint(false);
 });
 window.addEventListener('blur', () => {
+  freeMove = false;
   space = false;
   updateWallConstraint(false);
 });

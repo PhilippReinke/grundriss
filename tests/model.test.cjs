@@ -31,7 +31,8 @@ function model(code, storage = { getItem: () => null, setItem() {} }) {
     dataset: {},
   });
   const document = {
-    addEventListener() {},
+    addEventListener(type, handler) { this[type] = handler; },
+    querySelector: () => null,
     querySelectorAll: () => [],
     getElementById(id) {
       if (!elements.has(id)) elements.set(id, element());
@@ -555,4 +556,91 @@ test('Alt-drag duplicates a group once and cancellation restores the originals',
     [clickCount,cancelCount,positions,group,layout().objects.length];
   `);
   assert.deepEqual([...result], [2, 2, '100,100,300,300', 2, 2]);
+});
+
+test('a 10 cm wall closes the stepped inside edges in either direction', () => {
+  const result = model(`
+    project.structure = [
+      wall('bottom',50,650,440,null,0), wall('left',50,650,373,null,270),
+      wall('right',490,650,660,null,270), wall('top',490,-10,248.7,null,180),
+      wall('step',241.3,-10,277,null,90)
+    ];
+    setTool('wall');
+    $('wall-depth').value='10';
+    const ends = [xy(50,277), xy(241.3,267)];
+    const areas=[];
+    for (const pair of [ends, ends.slice().reverse()]) {
+      place(pair[0]);
+      place(pair[1]);
+      const added=project.structure.at(-1);
+      areas.push(added.width, Math.round(added.y), Math.round(rooms()[0]?.area));
+      added.depth=9;
+      areas.push(rooms().length);
+      project.structure.pop();
+    }
+    areas;
+  `);
+  const expected = [191.3, 272, Math.round(440 * 373 + 248.7 * 287), 0];
+  assert.deepEqual([...result], [...expected, ...expected]);
+});
+
+test('partition touching both inner faces splits a room without extending it', () => {
+  const result = model(`
+    const partition=wall('partition',250,10,380,10,90);
+    const walls=[...box('outer',0,0,500,400,20),partition];
+    const split=computeRooms(walls,[]);
+    partition.width-=1;
+    [split.length,round(split[0].area),computeRooms(walls,[]).length];
+  `);
+  assert.deepEqual([...result], [2, 235 * 380, 1]);
+});
+
+test('Ctrl-drag bypasses the grid and arrows move the wall with its window', () => {
+  const result = model(`
+    Object.assign(viewport,{x:0,y:0,zoom:1});
+    project.structure.push(wall('host',0,0,500,20,0));
+    createObject('window',xy(120,0));
+    const win=getObject(selected);
+    const event={
+      pointerId:1,button:0,clientX:30,clientY:0,ctrlKey:true,preventDefault(){},
+      target:{
+        closest:key=>key==='[data-object]' ? {dataset:{object:'"host"'}} : null,
+        classList:{contains:()=>false}
+      }
+    };
+    canvas.pointerdown(event);
+    canvas.pointermove({...event,clientY:7});
+    document.keyup({key:'Control'});
+    const snapped = win.y;
+    document.keydown({...event,key:'Control'});
+    canvas.pointerup({...event,clientY:7});
+    document.keyup({key:'Control'});
+    const key={target:{closest:()=>null},preventDefault(){}};
+    document.keydown({...key,key:'ArrowDown'});
+    document.keydown({...key,key:'ArrowRight',shiftKey:true});
+    const moved=[snapped,win.x,win.y,getObject('host').y,project.settings.snap];
+    history(past,future);
+    [...moved,getObject('host').x,getObject('host').y];
+  `);
+  assert.deepEqual([...result], [10,130,8,8,true,0,8]);
+});
+
+test('ends embedded at different depths in a 15 cm wall close the room', () => {
+  const result = model(`
+    const closing = wall('closing',50,273,200,15,0);
+    const walls = [
+      wall('bottom',50,650,440,null,0), wall('left',50,650,373,null,270),
+      wall('right',490,650,660,null,270), wall('top',490,-10,248.7,null,180),
+      wall('step',241.3,-10,277,null,90), closing
+    ];
+    const room = computeRooms(walls,[]);
+    const checks = [room.length, room[0]?.contains(xy(100,281)),
+      room[0]?.contains(xy(100,280))];
+    closing.y = 275; // The upper end now misses the wall by 0.5 cm.
+    checks.push(computeRooms(walls,[]).length);
+    closing.y = 269; // The lower end now misses by 0.5 cm.
+    checks.push(computeRooms(walls,[]).length);
+    checks;
+  `);
+  assert.deepEqual([...result], [1,true,false,0,0]);
 });
